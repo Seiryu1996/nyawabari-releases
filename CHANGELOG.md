@@ -2,6 +2,11 @@
 
 版の出どころは `Nyawabari/ProjectSettings/ProjectSettings.asset` の `bundleVersion` だけ（タイトルの右下に出る）。手順は docs/release.md。
 
+## 1.0.2（2026-12-03）
+
+- オンライン対戦を開いた。サーバは Fly.io の東京（`wss://nyawabari-server.fly.dev`）。部屋を作る・コードで入る・なかまだけの部屋が本番のビルドで使える（#52）。
+- 対戦サーバを載せる手順を `tools/deploy_server.sh` 1 本に（サーバのテスト → デプロイ → `/readyz` の版を確かめる）。
+
 ## 1.0.1（2026-12-03）
 
 - 試合中に一時停止（Esc / P・左上の ⏸）。［再開］［やり直す］［タイトルへ］を選べる。
