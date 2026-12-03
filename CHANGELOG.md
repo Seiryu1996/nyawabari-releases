@@ -2,6 +2,10 @@
 
 版の出どころは `Nyawabari/ProjectSettings/ProjectSettings.asset` の `bundleVersion` だけ（タイトルの右下に出る）。手順は docs/release.md。
 
+## 1.0.7（2026-12-04）
+
+- タイトルに［ご意見］（M）。要望・不具合・その他を 500 字まで運営へ送れる。Web 版は日本語の変換とスマホの文字盤が使える。送った文は運営だけが読み、90 日で消す（#122）。
+
 ## 1.0.6（2026-12-03）
 
 - つなぎ先を独自ドメインに: 対戦のサーバは `wss://api.nyawabari.com`、曲などの素材は `https://assets.nyawabari.com` から配る（同梱の物で動き、新しい素材があれば取り込む）。Web 版は https://nyawabari.com でも遊べる（#107・#54）。
