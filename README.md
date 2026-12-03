@@ -7,13 +7,7 @@
 Mac 版は [Releases](../../releases) から取ってください。
 
 ## 版
-
-| 版 | 日付 | おもな変更 |
-| --- | --- | --- |
-| [1.0.1](../../releases/tag/v1.0.1) | 2026-12-03 | 試合中の一時停止・ブロックの解除・チャットの悪い言葉を伏せる・NPC 画面のスマホの戻るボタン・Web の字の欠け |
-| [1.0.0](../../releases/tag/v1.0.0) | 2026-12-02 | 最初の公開版 |
-
-くわしくは [CHANGELOG.md](CHANGELOG.md)。
+最新の版と変更は [Releases](../../releases/latest)、すべての変更は [CHANGELOG.md](CHANGELOG.md)。
 
 ## 遊び方
 
