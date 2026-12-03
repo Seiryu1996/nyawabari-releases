@@ -13,4 +13,4 @@
 
 問い合わせ: 公開リポジトリの Issues（https://github.com/Seiryu1996/nyawabari-releases/issues）。個人の情報は書かないでください
 
-更新日: 2026-12-03（下書き）
+更新日: 2026-12-03
