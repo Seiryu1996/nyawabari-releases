@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ニャワバリ 3 対 3 | 猫のチームで魚を運ぶ、ブラウザの対戦ゲーム</title>
+    <!-- 検索と共有の説明（#137）。中身は遊びの実態どおりに。推測の言葉を足さない -->
+    <meta name="description" content="猫 3 匹ずつのチームで、拾った魚を相手の縄張りへ運ぶ 3 対 3 の対戦ゲーム。ブラウザですぐ遊べて 1 試合 3 分。CPU とのソロ、1 台の画面でみんな、オンライン対戦。">
+    <link rel="canonical" href="https://nyawabari.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ニャワバリ 3 対 3">
+    <meta property="og:title" content="ニャワバリ 3 対 3">
+    <meta property="og:description" content="猫 3 匹ずつのチームで、拾った魚を相手の縄張りへ運ぶ 3 対 3 の対戦ゲーム。ブラウザですぐ遊べて 1 試合 3 分。CPU とのソロ、1 台の画面でみんな、オンライン対戦。">
+    <meta property="og:url" content="https://nyawabari.com/">
+    <meta property="og:image" content="https://nyawabari.com/icon-512.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta name="twitter:card" content="summary">
+    <!-- ホーム画面に追加すると、ブラウザのバーが消えて画面いっぱいで遊べる（#106） -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <meta name="theme-color" content="#23284A">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ニャワバリ">
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #23284A; overflow: hidden; }
+      /* 切り欠き・角の丸みの内側に収める（#106） */
+      #stage { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: flex; align-items: center; justify-content: center; }
+      #unity-canvas { width: 100%; height: 100%; max-width: calc((100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9);
+                      max-height: calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) * 9 / 16); background: #23284A; outline: none; }
+      #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+                 color: #fff; font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif; }
+      #loading .title { font-size: 44px; font-weight: 900; letter-spacing: 0.08em; text-shadow: 0 4px 0 #2B2240; }
+      #loading .bar { width: 280px; height: 18px; border: 3px solid #2B2240; border-radius: 12px; background: rgba(255,255,255,0.15); overflow: hidden; }
+      #loading .fill { width: 0%; height: 100%; background: #FFC83A; border-radius: 9px; transition: width 0.2s; }
+      #error { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); background: #FF5A3C; color: #fff; padding: 10px 16px;
+               border-radius: 8px; font-family: sans-serif; display: none; }
+      /* 縦向きの時は「横にしてください」を全面に出す（#106）。字は 20px 以上・ボタンは 48px 以上 */
+      #rotate { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+                background: #23284A; color: #fff; text-align: center; padding: 24px; box-sizing: border-box;
+                font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif; }
+      #rotate .phone { width: 64px; height: 108px; border: 6px solid #FFC83A; border-radius: 14px; animation: turn 2.2s ease-in-out infinite; }
+      #rotate .phone::after { content: ""; display: block; width: 18px; height: 4px; margin: 88px auto 0; background: #FFC83A; border-radius: 2px; }
+      #rotate .big { font-size: 26px; font-weight: 900; line-height: 1.4; text-shadow: 0 3px 0 #2B2240; }
+      #rotate .small { font-size: 17px; line-height: 1.6; opacity: 0.9; }
+      @keyframes turn { 0%, 25% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }
+      @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+      /* ホーム画面への追加の案内（スマホでブラウザから開いた時だけ・#106）。字は 16px 以上・ボタンは 48px 以上 */
+      #a2hs { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 10px); transform: translateX(-50%); z-index: 9;
+              display: none; align-items: center; gap: 12px; max-width: calc(100vw - 32px); box-sizing: border-box;
+              background: #FFF6E6; color: #2B2240; border: 3px solid #2B2240; border-radius: 16px; padding: 8px 8px 8px 16px;
+              font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif; box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
+      #a2hs img { width: 40px; height: 40px; border-radius: 9px; flex: none; }
+      #a2hs .msg { font-size: 16px; line-height: 1.4; }
+      #a2hs .msg b { font-size: 17px; }
+      #a2hs button { min-width: 48px; min-height: 48px; border: 3px solid #2B2240; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; flex: none; }
+      #a2hs .add { background: #FFC83A; color: #2B2240; padding: 0 14px; display: none; }
+      #a2hs .close { background: #fff; color: #2B2240; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas></div>
+    <div id="loading"><div class="title">ニャワバリ</div><div class="bar"><div class="fill" id="fill"></div></div></div>
+    <div id="error"></div>
+    <div id="rotate" role="alert">
+      <div class="phone" aria-hidden="true"></div>
+      <div class="big">スマホを横にして<br>遊んでください</div>
+      <div class="small">ニャワバリは横向きの画面で遊ぶゲームです。<br>画面の回転のロックを外してください。</div>
+    </div>
+    <div id="a2hs" role="dialog" aria-label="ホーム画面に追加">
+      <img src="icon-192.png" alt="">
+      <div class="msg" id="a2hs-msg"></div>
+      <button class="add" id="a2hs-add" type="button">追加する</button>
+      <button class="close" id="a2hs-close" type="button" aria-label="閉じる">✕</button>
+    </div>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      function showBanner(msg, type) {
+        if (type !== 'error') { console.warn(msg); return; }
+        var e = document.querySelector("#error"); e.textContent = msg; e.style.display = 'block';
+      }
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/Web.data",
+        frameworkUrl: buildUrl + "/Web.framework.js",
+        codeUrl: buildUrl + "/Web.wasm",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "Nyawabari",
+        productVersion: "1.0.8",
+        showBanner: showBanner,
+        // 画面は生の px で組んでいるので、描く大きさは 1280x720 に固定し CSS で伸び縮みさせる（スマホの横向きで字とボタンが潰れないように）
+        matchWebGLToCanvasSize: false,
+      };
+      var script = document.createElement("script");
+      script.src = buildUrl + "/Web.loader.js";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (p) {
+          document.querySelector("#fill").style.width = (100 * p) + "%";
+        }).then(function () {
+          document.querySelector("#loading").style.display = "none";
+          if (window.a2hsLoaded) window.a2hsLoaded();
+          canvas.focus();
+        }).catch(function (m) { showBanner(String(m), 'error'); });
+      };
+      document.body.appendChild(script);
+
+      // スマホの横長の画面（19.5:9 など）は 16:9 の帯を作らず、描く幅を画面の縦横比に合わせて全部使う（高さは 720 のまま・#106）
+      function fitWide() {
+        var st = document.querySelector("#stage").getBoundingClientRect();
+        if (st.width <= 0 || st.height <= 0) return;
+        var aspect = Math.min(2.4, Math.max(16 / 9, st.width / st.height));
+        var wpx = Math.round(720 * aspect);
+        if (aspect > 16 / 9 + 0.01) { canvas.style.maxWidth = "none"; canvas.style.maxHeight = "none"; canvas.style.width = Math.round(st.height * aspect) + "px"; canvas.style.height = st.height + "px"; }
+        else { canvas.style.maxWidth = ""; canvas.style.maxHeight = ""; canvas.style.width = ""; canvas.style.height = ""; }
+        if (canvas.width !== wpx) { canvas.width = wpx; canvas.height = 720; }
+      }
+      fitWide();
+      window.addEventListener("resize", fitWide);
+      window.addEventListener("orientationchange", function () { setTimeout(fitWide, 300); });
+
+      // スマホ（タッチの端末）: 最初のタップで全画面にし、横向きに固める（できる所だけ。iPhone の Safari は全画面ができない・#106）
+      var touchDevice = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+      function goLandscape() {
+        try {
+          var el = document.documentElement;
+          var req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+            var p = req.call(el);
+            if (p && p.then) p.then(lockLandscape).catch(function () {}); else lockLandscape();
+          } else lockLandscape();
+        } catch (e) {}
+      }
+      function lockLandscape() {
+        try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) {}
+      }
+      if (touchDevice) document.addEventListener("touchend", goLandscape, { once: true, passive: true });
+
+      // ホーム画面に追加の案内（#106）: スマホ・タブレットでブラウザから開いた時だけ。閉じたら 7 日は出さない
+      (function () {
+        var standalone = window.navigator.standalone === true || (window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches));
+        if (!touchDevice || standalone) return;
+        var KEY = "nyawabari.a2hs.closed";
+        try { var t = Number(localStorage.getItem(KEY) || 0); if (Date.now() - t < 7 * 86400000) return; } catch (e) {}
+        var ua = navigator.userAgent || "";
+        var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var box = document.getElementById("a2hs"), msg = document.getElementById("a2hs-msg"), add = document.getElementById("a2hs-add");
+        var deferred = null;
+        function hide(remember) {
+          box.style.display = "none";
+          if (remember) try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+        }
+        function show() { box.style.display = "flex"; }
+        if (ios) msg.innerHTML = "<b>ホーム画面に追加</b>すると画面いっぱいで遊べます<br>下の共有ボタン（□↑）→「ホーム画面に追加」";
+        else msg.innerHTML = "<b>ホーム画面に追加</b>すると画面いっぱいで遊べます<br>右上のメニュー（⋮）→「ホーム画面に追加」";
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault(); deferred = e;
+          msg.innerHTML = "<b>ホーム画面に追加</b>すると<br>画面いっぱいで遊べます";
+          add.style.display = "block";
+        });
+        add.addEventListener("click", function () {
+          if (!deferred) return;
+          deferred.prompt();
+          deferred.userChoice.then(function () { hide(true); }).catch(function () {});
+          deferred = null;
+        });
+        window.addEventListener("appinstalled", function () { hide(true); });
+        document.getElementById("a2hs-close").addEventListener("click", function () { hide(true); });
+        // 読み込みの間と、読み込みの後 20 秒まで出す（遊びのボタンに長く重ねない）
+        show();
+        window.a2hsLoaded = function () { setTimeout(function () { if (box.style.display !== "none") hide(false); }, 20000); };
+      })();
+    </script>
+  </body>
+</html>
